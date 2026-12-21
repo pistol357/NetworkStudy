@@ -23,6 +23,11 @@ public class PlayerStats : NetworkBehaviour
     }
     // ------------------------------
 
+    public void TakeDamage(int damage)
+    {
+        Debug.Log($"{OwnerClientId} : TakeDamage {damage}");
+    }
+
     public void AddScore(int amount)
     {
         if (!IsServer) return;
