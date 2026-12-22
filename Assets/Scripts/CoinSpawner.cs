@@ -2,7 +2,7 @@ using System.Collections;
 using Unity.Netcode;
 using UnityEngine;
 
-public class CoinSpawner : MonoBehaviour
+public class CoinSpawner : NetworkBehaviour
 {
     [SerializeField] private float _spawnAreaSize;
     [SerializeField] private Vector3 _gizmoOffset;
@@ -13,32 +13,19 @@ public class CoinSpawner : MonoBehaviour
     private WaitForSeconds _wait;
 
     // ------------------------------
-    private void Start() => BindNetworkEvents();
-    private void OnDestroy() => UnbindNetworkEvents();
+    public override void OnNetworkSpawn() => StartSpawning();
+    public override void OnNetworkDespawn() => StopSpawning();
     // ------------------------------
 
-    private void BindNetworkEvents()
+    private void StartSpawning()
     {
-        NetworkManager.Singleton.OnServerStarted += HandleServerStarted;
-        NetworkManager.Singleton.OnServerStopped += HandleServerStopped;
-    }
-
-    private void UnbindNetworkEvents()
-    {
-        if (NetworkManager.Singleton == null) return;
-
-        NetworkManager.Singleton.OnServerStarted -= HandleServerStarted;
-        NetworkManager.Singleton.OnServerStopped -= HandleServerStopped;
-    }
-
-    private void HandleServerStarted()
-    {
+        if (!IsServer) return;
         if (_spawnCoroutine != null) return;
 
         _spawnCoroutine = StartCoroutine(SpawnCoroutine());
     }
 
-    private void HandleServerStopped(bool wasHost)
+    private void StopSpawning()
     {
         if (_spawnCoroutine == null) return;
 
@@ -65,8 +52,15 @@ public class CoinSpawner : MonoBehaviour
         float z = Random.Range(-half, half);
         Vector3 position = new Vector3(x, 0f, z);
 
-        NetworkObject coin = Instantiate(_coinPrefab, position, Quaternion.identity);
-        coin.Spawn();
+        _coinPrefab.InstantiateAndSpawn(
+            NetworkManager.Singleton,
+            NetworkManager.ServerClientId,
+            true,
+            false,
+            false,
+            position,
+            Quaternion.identity
+        );
     }
 
     private void OnDrawGizmos()
