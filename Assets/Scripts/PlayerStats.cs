@@ -23,7 +23,6 @@ public class PlayerStats : NetworkBehaviour
         InitStats();
         InitDisplay();
     }
-
     public override void OnNetworkDespawn()
     {
         UnbindValueChanged();   
