@@ -13,22 +13,31 @@ public class SessionUI : MonoBehaviour
     [SerializeField] private int _maxPlayerCount;
     [SerializeField] private int _listSize;
     [SerializeField] private GameObject _sessionPanel;
+    [SerializeField] private RoomPanel _roomPanel;
     [SerializeField] private TMP_InputField _roomNameInput;
     [SerializeField] private TMP_InputField _joinCodeInput;
     [SerializeField] private Button _createButton;
     [SerializeField] private Button _refreshButton;
     [SerializeField] private Button _joinButton;
     [SerializeField] private Button[] _sessionButtons;
-    [SerializeField] private TextMeshProUGUI _roomCodeText;
-    
+    // [SerializeField] private TextMeshProUGUI _roomCodeText;
+
     private TextMeshProUGUI[] _sessionButtonTexts;
     private ISession _session;
 
     // ------------------------------
     private void Awake() => CacheComponents();
-    private void OnEnable() => BindButtonEvents();
+    private void OnEnable()
+    {
+        BindButtonEvents();
+        BindRoomPanelEvents();
+    }
     private void Start() => BindNetworkEvents();
-    private void OnDisable() => UnbindButtonEvents();
+    private void OnDisable()
+    {
+        UnbindButtonEvents();
+        UnbindRoomPanelEvents();
+    }
     private void OnDestroy() => UnbindNetworkEvents();
     // ------------------------------
 
@@ -44,6 +53,21 @@ public class SessionUI : MonoBehaviour
         _createButton.onClick.RemoveListener(OnCreateButtonClicked);
         _refreshButton.onClick.RemoveListener(OnRefreshButtonClicked);
         _joinButton.onClick.RemoveListener(OnJoinButtonClicked);
+
+        foreach (Button b in _sessionButtons)
+        {
+            b.onClick.RemoveAllListeners();
+        }
+    }
+
+    private void BindRoomPanelEvents()
+    {
+        _roomPanel.OnLeft += HandleRoomLeft;
+    }
+
+    private void UnbindRoomPanelEvents()
+    {
+        _roomPanel.OnLeft -= HandleRoomLeft;
     }
 
     private void BindNetworkEvents()
@@ -68,7 +92,7 @@ public class SessionUI : MonoBehaviour
         {
             await SignInAsync();
             _session = await CreateSessionAsync(roomName);
-            ShowRoomCode();
+            ShowRoomPanel();
             HideSessionPanel();
         }
         catch (ServicesInitializationException e)
@@ -129,7 +153,7 @@ public class SessionUI : MonoBehaviour
         {
             await SignInAsync();
             _session = await MultiplayerService.Instance.JoinSessionByCodeAsync(roomCode);
-            ShowRoomCode();
+            ShowRoomPanel();
             HideSessionPanel();
         }
         catch (ServicesInitializationException e)
@@ -167,6 +191,8 @@ public class SessionUI : MonoBehaviour
     {
         QuerySessionsOptions options = new();
         options.Count = _listSize;
+        FilterOption filter = new(FilterField.IsLocked, "false", FilterOperation.Equal);
+        options.FilterOptions.Add(filter);
 
         QuerySessionsResults results = await MultiplayerService.Instance.QuerySessionsAsync(options);
 
@@ -228,7 +254,7 @@ public class SessionUI : MonoBehaviour
         try
         {
             _session = await MultiplayerService.Instance.JoinSessionByIdAsync(sessionId);
-            ShowRoomCode();
+            ShowRoomPanel();
             HideSessionPanel();
         }
         catch (SessionException e)
@@ -278,11 +304,20 @@ public class SessionUI : MonoBehaviour
 
     private void HideSessionPanel()
     {
+        SetButtonsInteractable(true);
         _sessionPanel.SetActive(false);
     }
 
-    private void ShowRoomCode()
+    private void ShowRoomPanel()
     {
-        _roomCodeText.text = $"Room Code : {_session.Code}";
+        // _roomCodeText.text = $"Room Code : {_session.Code}";
+
+        _roomPanel.Open(_session);
+    }
+
+    private void HandleRoomLeft()
+    {
+        _session = null;
+        _sessionPanel.SetActive(true);
     }
 }
