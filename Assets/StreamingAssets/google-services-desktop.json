@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "692671119382",
+    "firebase_url": "https://mp15-netcodestudy-2a4ae-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "mp15-netcodestudy-2a4ae",
+    "storage_bucket": "mp15-netcodestudy-2a4ae.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:692671119382:android:b9f41f7b2ec65119553537",
+        "android_client_info": {
+          "package_name": "com.pistol357.mpnetcodestudy"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD239RmpD0lvrL4SFowkN0luZE6v7_l7g4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

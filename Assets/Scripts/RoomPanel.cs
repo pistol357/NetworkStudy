@@ -1,6 +1,6 @@
+using Firebase.Auth;
 using System;
 using System.Collections.Generic;
-using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using TMPro;
 using Unity.Services.Multiplayer;
@@ -9,6 +9,7 @@ using UnityEngine.UI;
 
 public class RoomPanel : MonoBehaviour
 {
+    [SerializeField] private string _nameKey = "name";
     [SerializeField] private string _readyKey = "ready";
     [SerializeField] private string _readyTrue = "true";
     [SerializeField] private string _readyFalse = "false";
@@ -47,6 +48,7 @@ public class RoomPanel : MonoBehaviour
         _roomPanel.SetActive(true);
         BindSessionEvents();
         ShowRoom();
+        SaveMyName();
     }
 
     private void BindButtonEvents()
@@ -76,6 +78,8 @@ public class RoomPanel : MonoBehaviour
 
     private void UnbindSessionEvents()
     {
+        if (_session == null) return;
+
         _session.Changed -= HandleSessionChanged;
     }
 
@@ -154,7 +158,7 @@ public class RoomPanel : MonoBehaviour
     {
         if (_session.IsHost)
         {
-            _session.AsHost().DeleteAsync();
+            await _session.AsHost().DeleteAsync();
             return;
         }
 
@@ -168,6 +172,17 @@ public class RoomPanel : MonoBehaviour
         await host.SavePropertiesAsync();
 
         Debug.Log("RoomPanel : 방 잠금");
+    }
+
+    private async Task UnlockSessionAsync()
+    {
+        if (_session == null || !_session.IsHost || !_session.IsLocked) return;
+
+        IHostSession host = _session.AsHost();
+        host.IsLocked = false;
+        await host.SavePropertiesAsync();
+
+        Debug.Log("RoomPanel : 방 잠금 해제");
     }
 
     private void ShowRoom()
@@ -212,7 +227,7 @@ public class RoomPanel : MonoBehaviour
     private void SetPlayerRow(int index, IReadOnlyPlayer player)
     {
         string host = player.Id == _session.Host ? "(Host)" : "";
-        _playerIdTexts[index].text = $"{player.Id.Substring(0, _idLength)}{host}";
+        _playerIdTexts[index].text = $"{ResolvePlayerName(player)}{host}";
         _readyTexts[index].text = IsReady(player) ? "Ready" : "Not Ready";
 
         bool isMine = player.Id == _session.CurrentPlayer.Id;
@@ -228,7 +243,7 @@ public class RoomPanel : MonoBehaviour
 
     private bool CanStartGame()
     {
-        if (!_session.IsHost || _isStarting) return false;
+        if (!_session.IsHost || _isStarting || _isSaving) return false;
 
         return AreAllPlayersReady();
     }
@@ -244,5 +259,48 @@ public class RoomPanel : MonoBehaviour
         }
 
         return true;
+    }
+
+    private async void SaveMyName()
+    {
+        _isSaving = true;
+        ShowRoom();
+
+        try
+        {
+            PlayerProperty nameProperty = new(ResolveMyName(), VisibilityPropertyOptions.Member);
+            PlayerProperty readyProperty = new(_readyFalse, VisibilityPropertyOptions.Member);
+            _session.CurrentPlayer.SetProperty(_nameKey, nameProperty);
+            _session.CurrentPlayer.SetProperty(_readyKey, readyProperty);
+            await _session.SaveCurrentPlayerDataAsync();
+
+            Debug.Log($"RoomPanel : 이름 저장 - {nameProperty.Value}");
+
+            await UnlockSessionAsync();
+        }
+        catch (SessionException e)
+        {
+            Debug.LogError($"RoomPanel : 이름 저장 실패 - {e.Error} / {e.Message}");
+        }
+
+        _isSaving = false;
+        if (_session != null) ShowRoom();
+    }
+
+    private string ResolveMyName()
+    {
+        FirebaseUser user = FirebaseAuth.DefaultInstance.CurrentUser;
+        return user == null ? "" : user.DisplayName;
+    }
+
+    private string ResolvePlayerName(IReadOnlyPlayer player)
+    {
+        string shortId = player.Id.Substring(0, _idLength);
+        if (!player.Properties.TryGetValue(_nameKey, out PlayerProperty property))
+        {
+            return shortId;
+        }
+
+        return string.IsNullOrEmpty(property.Value) ? shortId : property.Value;
     }
 }

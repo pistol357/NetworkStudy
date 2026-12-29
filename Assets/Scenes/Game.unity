@@ -1135,7 +1135,7 @@ MonoBehaviour:
   _gameSceneName: Game
   _resultSceneName: Result
   _timerText: {fileID: 958779825}
-  _roundSeconds: 60
+  _roundSeconds: 10
 --- !u!4 &1240499442
 Transform:
   m_ObjectHideFlags: 0
